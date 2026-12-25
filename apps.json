@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "sg4-demo-1",
+      "name": "أداة SG4 التجريبية",
+      "type": "app",
+      "size": "مثال",
+      "apk_url": "https://github.com/ahmedocc6-gif/SG4/releases/download/v1.0/sg4-tool.apk"
+    }
+  ]
+}
