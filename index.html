@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SG4 — Stark Technology</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#050811" />
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      margin: 0; min-height: 100vh; background: #050811; color: #e6f1ff;
+      font-family: Arial, sans-serif; padding: 18px 14px 70px;
+    }
+    .box { max-width: 840px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge { font-size: 12px; padding: 6px 12px; border-radius: 999px; background: #0c1426; border: 1px solid #38bdf8; }
+    .tabs, .add-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    input {
+      flex: 1; min-width: 140px; padding: 11px; border-radius: 10px;
+      border: 1px solid #334155; background: #0b1324; color: #fff; font-size: 14px;
+    }
+    button {
+      padding: 10px 14px; border-radius: 10px; border: 1px solid #38bdf8;
+      background: #0c1426; color: #fff; font-size: 14px; cursor: pointer;
+    }
+    button.active { background: #0284c7; }
+    .grid { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .item {
+      padding: 16px 10px; border-radius: 14px; background: #0c1426;
+      border: 1px solid #1e3a5f; text-align: center; cursor: pointer;
+    }
+    .item:hover { border-color: #38bdf8; }
+    .sub { font-size: 11px; color: #94a3b8; margin-top: 6px; }
+    .del { margin-top: 8px; padding: 4px 10px; font-size: 11px; border-color: #ef4444; background: #2b0d12; }
+    .frame-wrap {
+      display: none; position: fixed; inset: 0; background: #050811; z-index: 50; flex-direction: column;
+    }
+    .frame-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #0c1426; border-bottom: 1px solid #1e3a5f;
+    }
+    iframe { flex: 1; width: 100%; border: none; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="top">
+      <div>
+        <h2 style="margin:0;color:#38bdf8;">SG4</h2>
+        <small style="color:#94a3b8;">Stark Technology Company</small>
+      </div>
+      <div class="badge" id="statusBadge">جاهز</div>
+    </div>
+
+    <div class="tabs">
+      <button id="t-games" class="active" onclick="setTab('games')">الألعاب</button>
+      <button id="t-apps" onclick="setTab('apps')">البرامج</button>
+    </div>
+
+    <div class="add-row">
+      <input id="newName" placeholder="اسم اللعبة أو البرنامج" />
+      <input id="newUrl" placeholder="الرابط (https://...)" />
+      <button onclick="addItem()">إضافة وتشغيل</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- مشغّل داخلي داخل SG4 -->
+  <div class="frame-wrap" id="frameWrap">
+    <div class="frame-bar">
+      <strong id="frameTitle">SG4 Player</strong>
+      <div style="display:flex;gap:8px;">
+        <button onclick="openExternal()">فتح خارجي</button>
+        <button onclick="closeFrame()" style="border-color:#ef4444;background:#2b0d12;">إغلاق</button>
+      </div>
+    </div>
+    <iframe id="playerFrame" src=""></iframe>
+  </div>
+
+  <script>
+    const KEY = 'sg4_gh_v1';
+    let currentTab = 'games';
+    let currentUrl = '';
+
+    const DEFAULT_DATA = {
+      games: [
+        { id: 'g1', name: 'Granny', url: 'https://play.google.com/store/apps/details?id=com.dvloper.granny' },
+        { id: 'g2', name: 'eFootball', url: 'https://play.google.com/store/apps/details?id=jp.konami.pesam' },
+        { id: 'g3', name: 'Roblox', url: 'https://play.google.com/store/apps/details?id=com.roblox.client' }
+      ],
+      apps: [
+        { id: 'a1', name: 'YouTube', url: 'https://m.youtube.com' },
+        { id: 'a2', name: 'GitHub', url: 'https://github.com' }
+      ]
+    };
+
+    let db = JSON.parse(localStorage.getItem(KEY) || 'null') || DEFAULT_DATA;
+    const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+    function setTab(t) {
+      currentTab = t;
+      document.getElementById('t-games').classList.toggle('active', t === 'games');
+      document.getElementById('t-apps').classList.toggle('active', t === 'apps');
+      render();
+    }
+
+    function addItem() {
+      const name = document.getElementById('newName').value.trim();
+      let url = document.getElementById('newUrl').value.trim();
+      if (!name || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      db[currentTab].unshift({ id: Date.now() + '', name, url });
+      save();
+      document.getElementById('newName').value = '';
+      document.getElementById('newUrl').value = '';
+      render();
+    }
+
+    function removeItem(id, ev) {
+      ev.stopPropagation();
+      db[currentTab] = db[currentTab].filter(x => x.id !== id);
+      save();
+      render();
+    }
+
+    function openItem(item) {
+      currentUrl = item.url;
+      document.getElementById('frameTitle').textContent = item.name;
+      document.getElementById('playerFrame').src = item.url;
+      document.getElementById('frameWrap').style.display = 'flex';
+    }
+
+    function openExternal() {
+      if (currentUrl) window.open(currentUrl, '_blank');
+    }
+
+    function closeFrame() {
+      document.getElementById('playerFrame').src = '';
+      document.getElementById('frameWrap').style.display = 'none';
+    }
+
+    function render() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      db[currentTab].forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'item';
+        card.innerHTML = `
+          <div style="font-weight:bold;">${item.name}</div>
+          <div class="sub">تشغيل داخل SG4</div>
+          <button class="del" onclick="removeItem('${item.id}', event)">حذف</button>
+        `;
+        card.onclick = () => openItem(item);
+        grid.appendChild(card);
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>
