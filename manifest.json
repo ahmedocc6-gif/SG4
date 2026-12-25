@@ -1,0 +1,8 @@
+{
+  "name": "SG4 — Stark Technology",
+  "short_name": "SG4",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050811",
+  "theme_color": "#050811"
+}
