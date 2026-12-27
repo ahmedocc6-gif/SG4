@@ -2,9 +2,6 @@ name: Build SG4 APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
@@ -20,10 +17,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          accept-android-sdk-licenses: true
+      - name: Accept Android Licenses
+        run: |
+          mkdir -p "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/licenses"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Create Gradle wrapper if missing
         run: |
@@ -40,6 +37,7 @@ jobs:
         with:
           name: SG4-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
 
 
 
