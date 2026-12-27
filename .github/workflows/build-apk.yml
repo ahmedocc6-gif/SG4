@@ -22,6 +22,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
 
       - name: Create Gradle wrapper if missing
         run: |
@@ -38,5 +40,6 @@ jobs:
         with:
           name: SG4-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
 
 
